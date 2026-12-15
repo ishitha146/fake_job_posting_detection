@@ -1,0 +1,5 @@
+data/fake_job_postings.csv
+__pycache__/
+*.pyc
+train_log.txt
+.venv/
