@@ -40,6 +40,42 @@ The goal is to catch as many fake postings as possible while keeping false alarm
 | Dataset | **Kaggle: Real / Fake Job Posting Prediction** |
 
 
+## 🏗️ Architecture
+
+```mermaid
+flowchart TB
+    subgraph TRAIN["Training: train.py (offline, run once)"]
+        D[(data/fake_job_postings.zip<br/>Kaggle EMSCAD)]
+        EDA["EDA plots<br/>reports/figures"]
+        CLEAN["Cleaning<br/>drop duplicates"]
+        FEAT["src/features.py<br/>clean text + credibility flags"]
+        subgraph PIPE["scikit-learn Pipeline"]
+            TFIDF["TfidfVectorizer<br/>5,000 terms, 1-2 grams"]
+            SCALE["MinMaxScaler<br/>9 credibility features"]
+            RF["RandomForestClassifier<br/>400 trees, balanced"]
+            TFIDF --> RF
+            SCALE --> RF
+        end
+        CV["5-fold CV<br/>threshold tuning"]
+        M[(models/model.joblib<br/>pipeline + threshold 0.28)]
+        D --> EDA
+        D --> CLEAN --> FEAT --> PIPE --> CV --> M
+    end
+
+    subgraph SERVE["Prediction: app.py (Streamlit)"]
+        FORM["Form input<br/>title, description, flags"]
+        FEAT2["src/features.py<br/>same feature code"]
+        PRED["pipeline.predict_proba"]
+        OUT["FAKE / REAL<br/>+ fraud score"]
+        FORM --> FEAT2 --> PRED --> OUT
+    end
+
+    M --> PRED
+```
+
+Training and prediction share one feature module (`src/features.py`), so the app builds features exactly the way the model saw them during training. The whole pipeline (TF-IDF, scaler and Random Forest) is saved as one object, which is why the app needs no separate backend.
+
+
 ## 📂 Dataset
 
 [Real / Fake Job Posting Prediction](https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction) on Kaggle, the EMSCAD dataset from the University of the Aegean. It has 17,880 postings, of which 866 (4.8%) are fake. A zipped copy is in `data/`, and `train.py` unzips it on first run.
