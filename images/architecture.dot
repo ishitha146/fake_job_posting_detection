@@ -1,0 +1,31 @@
+digraph G {
+  rankdir=TB; newrank=true;
+  graph [fontname="Helvetica", fontsize=15, nodesep=0.35, ranksep=0.45, pad=0.3, bgcolor=white, labeljust=l];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled", fillcolor=white, color="#33415C", penwidth=1.3, margin="0.18,0.08"];
+  edge  [fontname="Helvetica", fontsize=10, color="#33415C", arrowsize=0.7, penwidth=1.2];
+
+  subgraph cluster_train {
+    label="Training  (train.py, run once)"; style="rounded,filled"; fillcolor="#EEF4FB"; color="#9DB7D9";
+    data  [label="Kaggle EMSCAD\n17,880 postings", shape=cylinder, fillcolor="#FFF8E7"];
+    eda   [label="EDA plots\nreports/figures"];
+    clean [label="Cleaning\ndrop 281 duplicates"];
+    feat  [label="src/features.py\nclean text + credibility flags"];
+    tfidf [label="TfidfVectorizer\n5,000 terms"];
+    scale [label="MinMaxScaler\n9 credibility features"];
+    rf    [label="RandomForestClassifier\n400 trees, balanced"];
+    cv    [label="5-fold CV\nthreshold tuning (0.28)"];
+    model [label="models/model.joblib\npipeline + threshold", shape=cylinder, fillcolor="#FFF8E7"];
+    data -> clean -> feat; data -> eda;
+    feat -> tfidf; feat -> scale; tfidf -> rf; scale -> rf; rf -> cv -> model;
+  }
+  subgraph cluster_app {
+    label="Prediction  (app.py, Streamlit)"; style="rounded,filled"; fillcolor="#EEF8F1"; color="#9CCBA9";
+    form  [label="Form input\ntitle, description, flags"];
+    feat2 [label="src/features.py\nsame feature code"];
+    pred  [label="pipeline.predict_proba"];
+    out   [label="FAKE / REAL\n+ fraud score", fillcolor="#FDECEC"];
+    form -> feat2 -> pred -> out;
+  }
+  model -> pred [label="  loaded at start", style=dashed];
+  { rank=same; data; form; }
+}

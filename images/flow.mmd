@@ -1,0 +1,10 @@
+flowchart LR
+    A[Kaggle EMSCAD<br/>17,880 postings] --> B[EDA]
+    B --> C[Cleaning<br/>drop duplicates]
+    C --> D[TF-IDF text features]
+    C --> E[Credibility features]
+    D --> F[Random Forest]
+    E --> F
+    F --> G[Threshold tuning<br/>5-fold CV]
+    G --> H[Test set evaluation]
+    H --> I[Streamlit app]

@@ -42,36 +42,7 @@ The goal is to catch as many fake postings as possible while keeping false alarm
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart TB
-    subgraph TRAIN["Training: train.py (offline, run once)"]
-        D[(data/fake_job_postings.zip<br/>Kaggle EMSCAD)]
-        EDA["EDA plots<br/>reports/figures"]
-        CLEAN["Cleaning<br/>drop duplicates"]
-        FEAT["src/features.py<br/>clean text + credibility flags"]
-        subgraph PIPE["scikit-learn Pipeline"]
-            TFIDF["TfidfVectorizer<br/>5,000 terms, 1-2 grams"]
-            SCALE["MinMaxScaler<br/>9 credibility features"]
-            RF["RandomForestClassifier<br/>400 trees, balanced"]
-            TFIDF --> RF
-            SCALE --> RF
-        end
-        CV["5-fold CV<br/>threshold tuning"]
-        M[(models/model.joblib<br/>pipeline + threshold 0.28)]
-        D --> EDA
-        D --> CLEAN --> FEAT --> PIPE --> CV --> M
-    end
-
-    subgraph SERVE["Prediction: app.py (Streamlit)"]
-        FORM["Form input<br/>title, description, flags"]
-        FEAT2["src/features.py<br/>same feature code"]
-        PRED["pipeline.predict_proba"]
-        OUT["FAKE / REAL<br/>+ fraud score"]
-        FORM --> FEAT2 --> PRED --> OUT
-    end
-
-    M --> PRED
-```
+![Architecture diagram](images/architecture.png)
 
 Training and prediction share one feature module (`src/features.py`), so the app builds features exactly the way the model saw them during training. The whole pipeline (TF-IDF, scaler and Random Forest) is saved as one object, which is why the app needs no separate backend.
 
@@ -124,18 +95,7 @@ The final model is scored on the held out test set with precision, recall, F1, a
 
 ## 🔁 Flow Diagram
 
-```mermaid
-flowchart LR
-    A[Kaggle EMSCAD<br/>17,880 postings] --> B[EDA]
-    B --> C[Cleaning<br/>drop duplicates]
-    C --> D[TF-IDF text features]
-    C --> E[Credibility features]
-    D --> F[Random Forest]
-    E --> F
-    F --> G[Threshold tuning<br/>5-fold CV]
-    G --> H[Test set evaluation]
-    H --> I[Streamlit app]
-```
+![Flow diagram](images/flow.png)
 
 
 ## 🧠 How the Model Makes Decisions
